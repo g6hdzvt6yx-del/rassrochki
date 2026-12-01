@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, ChevronLeft, Wallet, Phone, MessageCircle, Plus } from 'lucide-react';
 import { contractsForClient, summarizeClient } from './clientSummary';
 import { formatPhone, normalizePhone } from './phone';
+import { waClientSummaryLink } from './whatsapp';
 import './clientCard.css';
 
 const money = n => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(n || 0) + ' ₽';
@@ -12,6 +13,15 @@ const date = value => {
 // Regular schedule amount; the last row may carry the rounding remainder, so take the first one.
 const monthlyPayment = (c, stats) => stats.rows?.[0]?.amountDue
   ?? Math.round(Math.max(0, (+c.totalPrice || 0) - (+c.downPayment || 0) + (+c.markup || 0)) / Math.max(1, +c.termMonths || 1));
+// Данные для сводки в WhatsApp: по каждому договору — платёж в месяц, просрочка, ближайший платёж, остаток.
+export const summaryLines = (items) => items.map(({ contract: c, stats }) => {
+  const rows = stats.rows || [];
+  const late = rows.filter(r => r.status === 'overdue' && r.remainingDue > 0);
+  const next = rows.find(r => !r.paid && r.status !== 'overdue' && r.remainingDue > 0);
+  return { item: c.item, monthly: monthlyPayment(c, stats), remaining: Math.max(0, stats.remaining || 0),
+    overdue: Math.max(0, stats.overdueSum || 0), overdueSince: late[0]?.dueDate || null,
+    nextDate: next?.dueDate || null, nextAmount: next?.remainingDue || 0 };
+});
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 
 export default function ClientCard({ contract, contracts, contacts, getStats, investors, onClose, onOpenContract, onExternal, renderContacts }) {
@@ -27,6 +37,7 @@ export default function ClientCard({ contract, contracts, contacts, getStats, in
   const promise = contacts.find(c => c.promisedDate || +c.promisedAmount > 0);
   const latest = contacts[0];
   const phone = normalizePhone(contract.phone);
+  const summaryUrl = waClientSummaryLink(contract.phone, contract.clientName, summaryLines(summary.items));
   const choose = mode => {
     const choices = mode === 'pay' ? summary.items.filter(i => i.stats.remaining > 0) : summary.items;
     if (choices.length === 1) onOpenContract(choices[0].contract.id, mode);
@@ -38,6 +49,7 @@ export default function ClientCard({ contract, contracts, contacts, getStats, in
       <div className="sheet-body">
         <section className="client-total"><span>Остаток по всем договорам</span><strong className="num">{money(summary.remaining)}</strong><small>На {date(today)}</small>
           {summary.overdue > 0 ? <div className="client-overdue"><span>Из него просрочено <b>{money(summary.overdue)}</b></span><span>{summary.overdueDays} дн. с первого неоплаченного срока</span></div> : <div className="client-clear">Просрочки нет</div>}
+          <button type="button" className="btn ghost client-wa-summary" disabled={!summaryUrl} onClick={() => summaryUrl && onExternal(summaryUrl)} title={summaryUrl ? 'Открыть WhatsApp с текстом: остаток, просрочка и ежемесячный платёж по каждому договору' : (phone ? 'Нет действующих договоров' : 'Не указан телефон клиента')}><MessageCircle size={15}/> Отправить сводку в WhatsApp</button>
         </section>
         <div className="client-facts"><div><span>Ближайший будущий платёж</span><b>{summary.next.length ? money(summary.nextAmount) : 'Нет будущих платежей'}</b>{summary.next.length > 0 && <><small>{date(summary.next[0].date)}</small>{summary.next.map(p => <small key={`${p.contract.id}:${p.row.n}`}>{p.contract.item || 'Без названия'} · {money(p.amount)}</small>)}</>}</div><div><span>Последний платёж</span><b>{summary.lastPayment ? money(summary.lastPayment.amount) : 'Платежей с датой нет'}</b>{summary.lastPayment && <><small>{date(summary.lastPayment.date)}</small><small>{summary.lastPayment.contract.item || 'Без названия'}</small></>}</div></div>
         {promise ? <section className="client-promise"><span>Последнее записанное обещание</span><b>{+promise.promisedAmount > 0 ? money(+promise.promisedAmount) : 'Сумма не указана'} · {promise.promisedDate ? `до ${date(promise.promisedDate)}` : 'без срока'}</b><small>{promise._item || 'Договор'} · записано {date(promise.occurredAt)}</small><p>{promise.note}</p><small>Запись разговора; выполнение обещания автоматически не проверяется.</small></section> : <section className="client-promise"><span>Договорённости</span><b>Обещаний оплаты пока нет</b></section>}

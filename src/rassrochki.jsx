@@ -2205,7 +2205,7 @@ export default function App({ onOpenTeam, onDownloadBackup } = {}) {
 
           {filteredContracts.length === 0 ? (
             <div className="panel"><div className="empty">Ничего не найдено по этому запросу или фильтру.</div></div>
-          ) : listMode === "table" ? <ContractTable contracts={filteredContracts} getStats={contractStats} selected={selectedIds} onSelect={toggleSelected} onPay={openQuickPay} onOpen={setOpenId} money={money} marks={contractMarks} onMarksHistory={setMarksHistoryId} sortBy={sortBy} sortDir={sortDir} onSort={sortByColumn} allSelected={filteredContracts.length>0 && visibleSelected.length===filteredContracts.length} onSelectAll={(on)=>setSelectedIds(on?new Set(filteredContracts.map(c=>c.id)):new Set())}/> : (
+          ) : listMode === "table" ? <ContractTable contracts={filteredContracts} getStats={contractStats} selected={selectedIds} onSelect={toggleSelected} onPay={openQuickPay} onOpen={setOpenId} money={money} marks={contractMarks} onMarksHistory={setMarksHistoryId} sortBy={sortBy} sortDir={sortDir} onSort={sortByColumn} allSelected={filteredContracts.length>0 && visibleSelected.length===filteredContracts.length} onSelectAll={(on)=>setSelectedIds(on?new Set(filteredContracts.map(c=>c.id)):new Set())} getReminder={reminderFor} onRemind={(c,url)=>{const st=contractStats(c); if(st.next) notifyPayment(c.id, st.next.index, url);}}/> : (
           <div className="clist">
             {groupedContracts.map((g) => {
             const renderCard = (c) => {
