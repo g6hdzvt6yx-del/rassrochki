@@ -40,7 +40,7 @@ export function operatorReminderLink(client) {
 
 // Сводка по всем действующим договорам клиента для WhatsApp:
 // общий остаток, просрочка и по каждому товару — ежемесячный платёж,
-// ближайший платёж или просрочка и остаток.
+// ближайший платёж или просрочка (остаток — только общий).
 // items: [{ item, monthly, remaining, overdue, overdueSince, nextDate, nextAmount }]
 export const waClientSummaryLink = (phone, name, items = []) => {
   let d = String(phone || "").replace(/\D/g, "");
@@ -64,7 +64,6 @@ export const waClientSummaryLink = (phone, name, items = []) => {
     if (i.monthly > 0) lines.push(`Ежемесячный платёж: ${money(i.monthly)}`);
     if (i.overdue > 0) lines.push(`Просрочено: ${money(i.overdue)}${i.overdueSince ? ` (с ${fmtDate(i.overdueSince)})` : ""}`);
     if (i.nextDate) lines.push(`Следующий платёж: ${fmtDate(i.nextDate)} — ${money(i.nextAmount)}`);
-    lines.push(`Остаток: ${money(i.remaining)}`);
   });
   lines.push("");
   if (active.length > 1 && monthly > 0) lines.push(`Итого ежемесячно: ${money(monthly)}`);
