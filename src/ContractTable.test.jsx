@@ -41,3 +41,17 @@ describe('ежемесячный платёж в таблице договоро
     expect(html).toContain('6000 ₽');
   });
 });
+
+describe('напоминание в WhatsApp из таблицы', () => {
+  const rows = [row(1, 6000, new Date(2026, 11, 5))];
+  const stats = () => ({ rows, next: rows[0], overdueSum: 0, remaining: 6000, done: false });
+  const render = (props) => renderToStaticMarkup(<ContractTable contracts={[{ id: 'a', clientName: 'Иван', phone: '89991234567' }]} getStats={stats} selected={new Set()} onSelect={() => {}} onPay={() => {}} onOpen={() => {}} money={money} {...props} />);
+  it('показывает кнопку WhatsApp рядом с «Принять платёж»', () => {
+    const html = render({ getReminder: () => 'https://wa.me/79991234567', onRemind: () => {} });
+    expect(html).toContain('Напомнить Иван в WhatsApp');
+    expect(html).not.toMatch(/table-wa[^>]*disabled/);
+  });
+  it('без телефона кнопка неактивна', () => {
+    expect(render({ getReminder: () => null, onRemind: () => {} })).toMatch(/table-wa[^"]*"[^>]*disabled/);
+  });
+});

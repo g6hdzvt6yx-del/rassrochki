@@ -1,4 +1,5 @@
 import React from 'react';
+import {Check,MessageCircle} from 'lucide-react';
 import {overdueDays,daysLabel} from './contractWorkbench';
 import {OperatorMarkCell,NextActionCell} from './OperatorMarks.jsx';
 import {nextMarkAction} from './operatorMarks';
@@ -38,7 +39,7 @@ function SortHeader({id,label,sortBy,sortDir,onSort,className='',fixed=false}) {
  </th>;
 }
 
-export default function ContractTable({contracts,getStats,selected,onSelect,onPay,onOpen,money,marks={},onMarksHistory,sortBy,sortDir,onSort,allSelected=false,onSelectAll}) {
+export default function ContractTable({contracts,getStats,selected,onSelect,onPay,onOpen,money,marks={},onMarksHistory,sortBy,sortDir,onSort,allSelected=false,onSelectAll,getReminder,onRemind}) {
  const sort={sortBy,sortDir,onSort};
  return <div className="contracts-table-wrap"><table className="contracts-table">
   <thead><tr>
@@ -70,9 +71,18 @@ export default function ContractTable({contracts,getStats,selected,onSelect,onPa
     <td className="c-pay" data-label="Ежемес. платёж"><PaymentCell stats={s} money={money}/></td>
     <td className="c-mark" data-label="Отметка"><OperatorMarkCell marks={contractMarks} onHistory={onMarksHistory?()=>onMarksHistory(c.id):undefined}/>{action&&<div className="mark-next"><NextActionCell action={action}/></div>}</td>
     <td className="c-next" data-label="След. действие"><NextActionCell action={action}/></td>
-    <td className="c-action">{!s.done&&s.next
+    <td className="c-action"><div className="c-action-box">{!s.done&&s.next
      ?<button className="btn primary btn-xs" onClick={()=>onPay(c.id)}>Принять платёж</button>
-     :<button className="btn ghost btn-xs" onClick={()=>onOpen(c.id)}>Открыть</button>}</td>
+     :<button className="btn ghost btn-xs" onClick={()=>onOpen(c.id)}>Открыть</button>}
+     {(()=>{
+      if (!onRemind||s.done||!s.next) return null;
+      const url=getReminder?.(c);
+      const notified=s.next.notifiedAt;
+      return <button type="button" className={`citem-card-wa table-wa ${notified?'notified':''}`} disabled={!url}
+       aria-label={notified?`Повторно напомнить ${c.clientName} в WhatsApp`:`Напомнить ${c.clientName} в WhatsApp`}
+       title={!url?'Нет телефона клиента':notified?`Уведомлён ${new Date(notified).toLocaleDateString('ru-RU')}. Отправить повторно`:'Напомнить об оплате в WhatsApp'}
+       onClick={()=>url&&onRemind(c,url)}>{notified?<Check size={14}/>:<MessageCircle size={14}/>}</button>;
+     })()}</div></td>
    </tr>;})}</tbody>
  </table></div>;
 }
