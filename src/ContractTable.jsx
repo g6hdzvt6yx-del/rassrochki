@@ -7,10 +7,34 @@ import {formatPhone,normalizePhone} from './phone';
 // Уровень выделения просрочки: до 2 недель, до 1,5 месяцев, дольше.
 const overdueLevel = days => days >= 45 ? 'high' : days >= 15 ? 'mid' : 'low';
 
-function SortHeader({id,label,sortBy,sortDir,onSort,className=''}) {
+const dayKey = d => { const x=new Date(d); return `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`; };
+const fmtDay = d => new Intl.DateTimeFormat('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(d));
+
+// Ежемесячный платёж по графику и дата ближайшего неоплаченного платежа.
+export function PaymentCell({stats,money,now=new Date()}) {
+ const rows=stats?.rows||[];
+ if (!rows.length) return <span className="od-none">—</span>;
+ const monthly=rows[0].amountDue;
+ const next=stats.next;
+ if (!next) return <div className="pay-cell"><b className="num">{money(monthly)}</b><small className="pay-date done">закрыт</small></div>;
+ const today=dayKey(next.dueDate)===dayKey(now);
+ const tone=next.status==='overdue'?'late':today?'today':'future';
+ const due=today?'сегодня':fmtDay(next.dueDate);
+ const left=next.remainingDue!==monthly;
+ return <div className="pay-cell" title={`Ежемесячный платёж ${money(monthly)} · ближайший платёж ${due}: ${money(next.remainingDue)}`}>
+  <b className="num">{money(monthly)}</b>
+  <small className={`pay-date ${tone}`}>{today?'сегодня':`${tone==='late'?'был':'до'} ${due}`}</small>
+  {left&&<small className="pay-left">к оплате <span className="num">{money(next.remainingDue)}</span></small>}
+ </div>;
+}
+
+// fixed — сортировка в одну сторону (по ближайшему платежу), стрелка не переключается.
+function SortHeader({id,label,sortBy,sortDir,onSort,className='',fixed=false}) {
  const active=sortBy===id;
- return <th className={`${className} sortable ${active?'sorted':''}`} aria-sort={active?(sortDir==='asc'?'ascending':'descending'):'none'}>
-  <button type="button" onClick={()=>onSort?.(id)} title={`Сортировать: ${label.toLowerCase()}`}>{label}<span className="sort-mark" aria-hidden="true">{active?(sortDir==='asc'?'↑':'↓'):'↕'}</span></button>
+ const dir=fixed?'asc':sortDir;
+ const title=fixed?'Сортировать: сначала ближайший платёж':`Сортировать: ${label.toLowerCase()}`;
+ return <th className={`${className} sortable ${active?'sorted':''}`} aria-sort={active?(dir==='asc'?'ascending':'descending'):'none'}>
+  <button type="button" onClick={()=>onSort?.(id)} title={title}>{label}<span className="sort-mark" aria-hidden="true">{active?(dir==='asc'?'↑':'↓'):'↕'}</span></button>
  </th>;
 }
 
@@ -22,6 +46,7 @@ export default function ContractTable({contracts,getStats,selected,onSelect,onPa
    <th className="c-client">Клиент · товар</th>
    <SortHeader id="overdue" label="Просрочка" className="c-overdue" {...sort}/>
    <SortHeader id="remaining" label="Остаток" className="c-remaining num" {...sort}/>
+   <SortHeader id="dueDate" label="Ежемес. платёж" className="c-pay" fixed {...sort}/>
    <SortHeader id="lastMark" label="Последняя отметка" className="c-mark" {...sort}/>
    <th className="c-next">След. действие</th>
    <th className="c-action"><span className="sr-only">Действие</span></th>
@@ -42,6 +67,7 @@ export default function ContractTable({contracts,getStats,selected,onSelect,onPa
      ?<span className={`od-pill od-${overdueLevel(days)}`} title={`Просрочка ${daysLabel(days)} · ${money(s.overdueSum)}`}><b>{daysLabel(days)}</b><span className="num">{money(s.overdueSum)}</span></span>
      :<span className="od-none">{s.done?'Закрыт':'Нет'}</span>}</td>
     <td className="c-remaining num" data-label="Остаток">{money(s.remaining)}</td>
+    <td className="c-pay" data-label="Ежемес. платёж"><PaymentCell stats={s} money={money}/></td>
     <td className="c-mark" data-label="Отметка"><OperatorMarkCell marks={contractMarks} onHistory={onMarksHistory?()=>onMarksHistory(c.id):undefined}/>{action&&<div className="mark-next"><NextActionCell action={action}/></div>}</td>
     <td className="c-next" data-label="След. действие"><NextActionCell action={action}/></td>
     <td className="c-action">{!s.done&&s.next
