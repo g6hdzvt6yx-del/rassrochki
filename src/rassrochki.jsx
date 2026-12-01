@@ -1,7 +1,7 @@
 import ContractTable from "./ContractTable";
 import {overdueDays,daysLabel,staleNotification,matchesWorkView} from "./contractWorkbench";
 import CashDesk, { PaymentDestination } from "./CashDesk";
-import Expenses from "./Expenses";
+import Expenses from "./Expenses.jsx";
 import NetProfitPanel from "./NetProfitPanel";
 import { expenseFromRow, expenseToRow } from "./expenses";
 import { cashCards, paymentDestination, destinationLabel } from "./cash";
