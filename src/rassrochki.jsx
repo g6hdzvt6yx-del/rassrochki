@@ -3346,7 +3346,7 @@ function ContractDetail({ onDeletePayment, onEditPayment, cards = [], contract, 
           </section>
 
           {receipts.length > 0 && (
-            <details className="receipts-history">
+            <details className="receipts-history" open>
               <summary>
                 <b>Фактические оплаты</b>
                 <span>Оплат: {new Set(receipts.map((r) => r.key)).size} · всего <span className="money-nowrap">{money(receipts.reduce((s, r) => s + r.amount, 0))}</span></span>
@@ -3434,11 +3434,14 @@ function ContractDetail({ onDeletePayment, onEditPayment, cards = [], contract, 
                     <span>Внесено <span className="money-nowrap">{money(r.paidAmount)}</span> из <span className="money-nowrap">{money(r.amountDue)}</span>.</span>
                   </div>
                 )}
-                {r.paymentEvents.length > 0 && <details className="payment-details"><summary>История платежей · {r.paymentEvents.length}</summary><div className="payment-comments" aria-label="Фактические оплаты">
+                {r.paymentEvents.length > 0 && <div className="payment-fact">
+                  <div className="payment-fact-hd">Фактическая оплата{r.paymentEvents.length > 1 ? ` · оплат: ${r.paymentEvents.length}, всего ${money(r.paymentEvents.reduce((s, e) => s + (Number(e.amount) || 0), 0))}` : ""}</div>
+                  <div className="payment-comments" aria-label="Фактические оплаты">
                   {r.paymentEvents.map((event, index) => <span key={`${event.createdAt || event.date}-${index}`}>
-                    <CheckCircle2 size={12}/><span>Оплата {fmtDate(event.date)} · {money(event.amount)} · {destinationLabel(event)}{event.comment ? ` — ${event.comment}` : ''}</span>
+                    <CheckCircle2 size={12}/><span>{fmtDate(event.date)} · <b className="money-nowrap">{money(event.amount)}</b> · {destinationLabel(event)}{event.comment ? ` — ${event.comment}` : ''}</span>
                   </span>)}
-                </div></details>}
+                  </div>
+                </div>}
                 {r.notifiedAt && (
                   <details className="payment-details"><summary>Уведомление WhatsApp</summary><div className="notification-note" title="Отметка ставится при открытии напоминания в WhatsApp">
                     <MessageCircle size={13} /> Уведомлён через WhatsApp · {fmtDateTime(r.notifiedAt)}
@@ -4522,7 +4525,7 @@ body:has(.dashboard-wrap){background:#0f172a}
 .lrow.paid{background:#F1F6F1}
 .lrow.partial{background:#FBF4E4}
 .partial-note{grid-column:1/-1;font-size:12px;color:#8A6111;margin-top:2px}
-.payment-comments{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;margin-top:3px}.payment-comments>span{display:flex;align-items:flex-start;gap:5px;padding:6px 8px;border-radius:7px;background:var(--surface-2);color:var(--ink-soft);font-size:11px;line-height:1.4}.payment-comments svg{flex:0 0 auto;margin-top:1px;color:var(--brass)}
+.payment-fact{grid-column:1/-1;min-width:0;margin-top:4px}.payment-fact-hd{font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:4px}.payment-comments b{color:var(--ink);font-weight:600}.payment-comments{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;margin-top:3px}.payment-comments>span{display:flex;align-items:flex-start;gap:5px;padding:6px 8px;border-radius:7px;background:var(--surface-2);color:var(--ink-soft);font-size:11px;line-height:1.4}.payment-comments svg{flex:0 0 auto;margin-top:1px;color:var(--brass)}
 .notification-note{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:11.5px;
   color:var(--emerald);margin-top:2px}
 .notification-undo{display:inline-flex;align-items:center;gap:4px;margin-left:6px;border:0;background:transparent;

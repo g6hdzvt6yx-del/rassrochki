@@ -111,6 +111,8 @@ html body .app .contract-sheet .payment-details{grid-column:1/-1;min-width:0;fon
 html body .app .contract-sheet .payment-details summary{cursor:pointer;padding:4px 0;width:fit-content}
 html body .app .contract-sheet .payment-details[open] summary{margin-bottom:8px}
 html body .app .contract-sheet .payment-comments svg{color:var(--emerald)}
+html body .app .contract-sheet .payment-fact-hd{color:var(--emerald);font-size:12px}
+html body .app .contract-sheet .payment-comments>span{font-size:13px}
 html body .app .contract-sheet .pay-inline{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;align-items:start;padding:18px;background:#152134;border:1px solid var(--line);border-radius:12px;min-width:0}
 html body .app .contract-sheet .pay-inline :is(label,.pay-date-field){display:flex;flex-direction:column;gap:7px;min-width:0;font-size:13px;color:var(--ink-soft)}
 html body .app .contract-sheet .pay-destination>div{display:grid!important;gap:12px!important}
